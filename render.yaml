@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: cotizador-roagro
+    env: python
+    buildCommand: |
+      pip install -r requirements.txt
+      # Instala las dependencias de WeasyPrint/GTK3
+      apt-get update && apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libpangocairo-1.0-0 libharfbuzz0b libgdk-pixbuf2.0-0
+      # Ejecuta la inicialización de la base de datos
+      python -c 'from app import init_db; init_db()'
+    startCommand: gunicorn app:app
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cotizador-db
+          property: connectionString
+      - key: PYTHON_VERSION
+        value: 3.11.4 # Puedes ajustar esta versión si lo deseas
+
+databases:
+  - name: cotizador-db
+    databaseName: cotizador
+    plan: free # Usa el plan gratuito

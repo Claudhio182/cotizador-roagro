@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cotización {{ client.folio_number }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+      margin-top: 25px; 
+    }
+    @page :first {
+      margin-top: 0; 
+    }
+
+    html {
+      font-family: Arial, sans-serif;
+      font-size: 12px; line-height: 1.5; color: #333;
+    }
+    html, body {
+      margin: 0; padding: 0;
+    }
+    body { }
+
+    * { box-sizing: border-box; }
+
+    /* ===== HEADER ===== */
+    .header-top {
+      width: 100%;
+      background: #000000;
+      color: #fff;
+      padding: 20px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      page-break-inside: avoid;
+    }
+    .logo { width: 260px; height: auto; }
+    .company-info { text-align: right; font-size: 12px; line-height: 1.5; }
+    
+    /* ================================================================== */
+    /* */
+    /* ================================================================== */
+    .content-wrapper {
+      width: 90%;
+      margin: 25px auto; 
+      min-height: 15cm;  /* ¡LA CLAVE! Reducido de 19cm a 15cm */
+    }
+    
+    /* ===== Contenido ===== */
+    .invoice-box {
+      width: 100%; 
+    }
+    /* ================================================================== */
+
+    .info-section {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 30px;
+      page-break-inside: avoid;
+      align-items: baseline; 
+    }
+    .invoice-details { text-align: right; }
+    .invoice-details h1 { margin: 0 0 6px; font-size: 32px; }
+
+    /* ===== Tabla de ítems ===== */
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 20px;
+    }
+    .items-table thead { display: table-header-group; } 
+    .items-table tbody { display: table-row-group; }
+
+    .items-table th, .items-table td { padding: 10px; vertical-align: top; }
+    .items-table th.description { width: 60%; background: #F37A20; color: #2c2c2c; }
+    .items-table th.numeric     { width: 13.33%; background: #2c2c2c; color: #fff; text-align: right; }
+    .items-table td.numeric { text-align: right; white-space: nowrap; }
+
+    .desc-cell { white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
+    @media print { .desc-cell { word-break: break-all; } }
+    .item-title { font-weight: bold; font-size: 13px; white-space: normal !important; word-break: break-all !important; overflow-wrap: anywhere !important; }
+    .item-description { font-size: 11px; color: #666; white-space: normal !important; word-break: break-all !important; overflow-wrap: anywhere !important; }
+    .items-table tbody tr td { border-bottom: 1px solid #eee; }
+    .items-table tbody tr { page-break-inside: avoid; } 
+
+    
+    /* ===== Totales ===== */
+    .totals-section {
+      width: 40%; 
+      margin-left: auto; 
+      margin-right: 5%; 
+      margin-top: 15px;
+      border-collapse: collapse;
+      page-break-inside: avoid; 
+    }
+    .totals-section td { padding: 6px; }
+    .totals-section .label { text-align: right; font-weight: bold; }
+    .totals-section .value { text-align: right; }
+    .grand-total { background: #F37A20; color: #2c2c2c; font-size: 1.5em; padding: 12px; text-align: right; font-weight: bold; }
+
+    /* ===== Footer ===== */
+    .footer {
+      width: 90%;
+      margin-left: auto;
+      margin-right: auto;
+      margin-bottom: 25px; 
+      margin-top: 20px; 
+      border-top: 1px solid #ccc;
+      padding-top: 12px;
+      font-size: 11px;
+      color: #777;
+      page-break-inside: avoid; 
+    }
+    .footer div { width: 48%; display: inline-block; vertical-align: top; }
+    
+  </style>
+</head>
+<body>
+
+  <div class="header-top">
+    <img src="static/ro.png" class="logo" alt="ROAGRO" />
+    <div class="company-info">
+      <strong>Teléfono:</strong> (+56) 9 8273 2911<br />
+      <strong>Web:</strong> www.roagro.cl<br />
+      <strong>Email:</strong> {{ client.client_email|default('roagrorepuestos@gmail.cl') }}
+    </div>
+  </div>
+
+  <div class="content-wrapper">
+    <div class="invoice-box">
+      <div class="info-section">
+        <div>
+          <strong>DATOS CLIENTE:</strong><br />
+          {{ client.client_name }}<br />
+          {{ client.client_address }}, {{ client.client_loc }}<br />
+          {{ client.client_phone }}
+        </div>
+        <div class="invoice-details">
+          <h1>COTIZACIÓN</h1>
+          <strong>Folio N°:</strong> {{ client.folio_number }}<br />
+          <strong>Fecha:</strong> {{ client.date }}
+        </div>
+      </div>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th class="description">ITEM DESCRIPCIÓN</th>
+            <th class="numeric">PRECIO</th>
+            <th class="numeric">CANTIDAD</th>
+            <th class="numeric">TOTAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td class="desc-cell">
+              <div class="item-title">
+                {{ item.description }}
+              </div>
+              <div class="item-description">
+                Descripción detallada.
+              </div>
+            </td>
+            <td class="numeric">${{ item.unit_price|clp }}</td>
+            <td class="numeric">{{ "%.0f"|format(item.quantity) }}</td>
+            <td class.numeric">${{ item.total|clp }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    </div> </div> <table class="totals-section">
+    <tr><td class="label">SUBTOTAL:</td><td class="value">${{ calc.subtotal|clp }}</td></tr>
+    <tr><td class="label">DESCUENTO:</td><td class="value">(${{ calc.discount|clp }})</td></tr>
+    <tr><td class="label">IVA ({{ client.iva_rate_percent }}%):</td><td class="value">${{ calc.iva|clp }}</td></tr>
+    <tr><td colspan="2" class="grand-total">TOTAL A PAGAR: ${{ calc.total_due|clp }}</td></tr>
+  </table>
+
+  <div class="footer">
+    <div>
+      <strong>Información de Pago:</strong><br />
+      ROAGRO SPA<br/>
+      77.626.532-2<br/>
+      Banco BCI<br />
+      Cuenta Corriente: <strong>89522117</strong>
+    </div>
+    <div>
+      <strong>Gracias por su preferencia.</strong><br />
+      Cotización válida por 15 días.<br>
+      La fecha de ejecución del servicio se coordinará según disponibilidad.
+    </div>
+  </div>
+
+</body>
+</html>

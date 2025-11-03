@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Generador de Cotizaciones | ROAGRO</title>
+
+<style>
+  body{
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg,#3a3a3a,#1a1a1a);
+    margin:0; padding:40px 0; color:#222;
+  }
+  .container{
+    max-width: 960px; margin:auto; background:#fff; padding:30px;
+    border-radius:14px; box-shadow:0 10px 28px rgba(0,0,0,.35);
+    border-top:10px solid #f7941d;
+  }
+  .logo{ text-align:center; margin-bottom:10px;}
+  .logo img{ width:260px; filter: drop-shadow(0 10px 18px rgba(247,148,29,.55)); }
+
+  h1{ text-align:center; margin:0 0 6px 0; color:#111; font-weight:700; }
+  .folio{ text-align:center; color:#666; margin-bottom:20px; }
+
+  .section{ border:1px solid #e8e8e8; border-radius:8px; padding:18px; margin-top:18px; }
+  .section h2{ margin:0 0 12px 0; color:#111; }
+  .form-row{ display:flex; gap:14px; margin-bottom:10px; }
+  .form-group{ flex:1; display:flex; flex-direction:column; }
+  label{ font-weight:700; margin-bottom:6px; }
+  input[type="text"], input[type="date"], input[type="number"]{
+    border:1px solid #ccc; border-radius:6px; padding:10px; font-size:14px;
+  }
+
+  table{ width:100%; border-collapse:collapse; }
+  th,td{ padding:10px; border:1px solid #eee; }
+  th{ background:#f7941d; color:#fff; text-transform:uppercase; font-size:12px; letter-spacing:.3px; }
+  #items-table input{ width:100%; box-sizing:border-box; }
+  .items-header{ display:flex; align-items:center; justify-content:space-between; }
+
+  .btn{ border:none; cursor:pointer; border-radius:8px; }
+  .btn-secondary{ background:#111; color:#fff; padding:8px 12px; }
+  .btn-danger{ background:#c82333; color:#fff; padding:6px 8px; border-radius:6px; }
+
+  .totals{ max-width:420px; margin-left:auto; }
+  .totals .form-group{ flex-direction:row; justify-content:flex-end; align-items:center; gap:10px; }
+  .totals input[readonly]{ background:#f5f5f5; text-align:right; } /* <-- CAMBIO: Alineado a la derecha */
+  .submit{ width:100%; margin-top:14px; padding:14px 16px; font-size:18px;
+           background:#f7941d; color:#fff; border-radius:10px; }
+  .submit:hover{ background:#d87d15; }
+
+  @media (max-width:720px){
+    .form-row{ flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="logo">
+    <img src="/static/roagro1.png" alt="ROAGRO">
+  </div>
+
+  <h1>Generar Cotización</h1>
+  <div class="folio">Próximo Folio: <strong>{{ next_folio }}</strong></div>
+
+  <form action="/generate_pdf" method="POST">
+
+    <div class="section">
+      <h2>Datos del Cliente</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="client_name">Cliente</label>
+          <input id="client_name" name="client_name" type="text" placeholder="Nombre del Cliente" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="quote_date">Fecha</label>
+          <input id="quote_date" name="quote_date" type="date" value="{{ today }}" required>
+        </div>
+        <div class="form-group">
+          <label for="client_phone">Teléfono</label>
+          <input id="client_phone" name="client_phone" type="text" placeholder="(+56) 9 1234 5678">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="client_address">Dirección</label>
+          <input id="client_address" name="client_address" type="text" placeholder="Calle, Número">
+        </div>
+        <div class="form-group">
+          <label for="client_loc">Comuna / Ciudad</label>
+          <input id="client_loc" name="client_loc" type="text" placeholder="Comuna, Ciudad">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="items-header">
+        <h2>Servicios / Ítems</h2>
+        <button class="btn btn-secondary" type="button" onclick="addItem()">+ Agregar Servicio</button>
+      </div>
+
+      <table id="items-table">
+        <thead>
+          <tr>
+            <th>Descripción</th>
+            <th style="width:90px;">Cant.</th>
+            <th style="width:140px;">Precio Unit.</th>
+            <th style="width:140px;">Total</th>
+            <th style="width:60px;"></th>
+          </tr>
+        </thead>
+        <tbody id="items-body">
+          <tr>
+            <td><input name="item_description[]" type="text" placeholder="Servicio de..." oninput="calculateRow(this)"></td>
+            <td><input name="item_qty[]" type="number" value="1" min="0" step="0.01" oninput="calculateRow(this)"></td>
+            <td><input name="item_price[]" type="number" value="0" min="0" step="1" oninput="calculateRow(this)"></td>
+            <td><input name="item_total[]" type="text" value="0" readonly style="text-align:right;"></td>
+            <td><button type="button" class="btn btn-danger" onclick="removeItem(this)">X</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="section totals">
+      <div class="form-group">
+        <label>SUBTOTAL</label>
+        <input id="subtotal" name="subtotal" type="text" value="0" readonly>
+      </div>
+      <div class="form-group">
+        <label>DESCUENTO (%)</label>
+        <input id="discount_percent" name="discount_percent" type="number" value="0" min="0" max="100" oninput="updateTotals()">
+        <input id="discount" name="discount" type="hidden" value="0">
+      </div>
+      <div class="form-group">
+        <label>IVA ({{ (iva_rate * 100)|int }}%)</label>
+        <input id="iva" name="iva" type="text" value="0" readonly>
+      </div>
+      <hr>
+      <div class="form-group" style="font-size:1.25em;font-weight:700;">
+        <label>TOTAL A PAGAR</label>
+        <input id="total_due" name="total_due" type="text" value="0" readonly>
+      </div>
+    </div>
+
+    <button class="submit" type="submit">Generar Cotización PDF</button>
+  </form>
+</div>
+
+<script>
+  const IVA_RATE = {{ iva_rate }};
+
+  /**
+   * <-- CAMBIO AQUÍ: Nueva función para formatear números -->
+   * Formatea un número con puntos como separadores de miles.
+   * Ej: 1000000 -> "1.000.000"
+   */
+  function formatNumber(numStr) {
+    // Aseguramos que sea un string
+    numStr = String(numStr);
+    // Expresión regular para añadir un punto cada 3 dígitos
+    return numStr.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function addItem(){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input name="item_description[]" type="text" placeholder="Servicio de..." oninput="calculateRow(this)"></td>
+      <td><input name="item_qty[]" type="number" value="1" min="0" step="0.01" oninput="calculateRow(this)"></td>
+      <td><input name="item_price[]" type="number" value="0" min="0" step="1" oninput="calculateRow(this)"></td>
+      <td><input name="item_total[]" type="text" value="0" readonly style="text-align:right;"></td>
+      <td><button type="button" class="btn btn-danger" onclick="removeItem(this)">X</button></td>`;
+    document.getElementById('items-body').appendChild(tr);
+  }
+
+  function removeItem(btn){
+    const tbody = document.getElementById('items-body');
+    if (tbody.rows.length > 1) { btn.closest('tr').remove(); updateTotals(); }
+  }
+
+  /**
+   * <-- CAMBIO AQUÍ: Se aplica el formato al 'item_total' -->
+   */
+  function calculateRow(input){
+    const row = input.closest('tr');
+    const qty   = parseFloat(row.querySelector('[name="item_qty[]"]').value)  || 0;
+    const price = parseFloat(row.querySelector('[name="item_price[]"]').value)|| 0;
+    const total = (qty * price).toFixed(0);
+    // Aplicamos el formato al campo readonly
+    row.querySelector('[name="item_total[]"]').value = formatNumber(total);
+    updateTotals();
+  }
+
+  /**
+   * <-- CAMBIO AQUÍ: Lógica de updateTotals modificada -->
+   */
+  function updateTotals(){
+    let subtotal = 0;
+
+    // NO PODEMOS leer de 'item_total[]' porque "1.000" es 1 para parseFloat.
+    // Debemos recalcular el subtotal desde las columnas de cantidad y precio.
+    document.querySelectorAll('#items-body tr').forEach(row => {
+        const qty   = parseFloat(row.querySelector('[name="item_qty[]"]').value)  || 0;
+        const price = parseFloat(row.querySelector('[name="item_price[]"]').value)|| 0;
+        subtotal += (qty * price);
+    });
+    
+    const discountPercent = parseFloat(document.getElementById('discount_percent').value)||0;
+    const discountAmount  = subtotal * (discountPercent/100);
+    const base            = subtotal - discountAmount;
+    const iva             = base * IVA_RATE;
+    const totalDue        = base + iva;
+
+    // Aplicamos el formato a los campos de solo lectura
+    document.getElementById('subtotal').value = formatNumber(subtotal.toFixed(0));
+    document.getElementById('discount').value = discountAmount.toFixed(0); // Este es hidden
+    document.getElementById('iva').value      = formatNumber(iva.toFixed(0));
+    document.getElementById('total_due').value= formatNumber(totalDue.toFixed(0));
+  }
+</script>
+</body>
+</html>
